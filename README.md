@@ -2,11 +2,11 @@
 
 Run stock Inkling 2 Mini with NInfer, one CUDA device and one active sequence. **Fast** serves up to **262,144 tokens** with MXFP8 KV. **Max** serves up to **393,216 tokens** with RK4V4 KV. Both use the same stock IQ4_XS artifact and fixed DFlash2 K7.
 
-On an ASUS RTX 3090 capped at 320 W, Max processed a 225K cold prompt at **1,778 tokens/s** and decoded structured output at **128 tokens/s**. The previous FP16-KV llama.cpp deployment measured **656** and **32 tokens/s** on the same fixture. Max passed exact recall, structured tool use and a warm continuation with up to **390,964 input tokens**. At 32K, a prose sample decoded at **93 tokens/s** on ASUS and **73 tokens/s** on a Zotac capped at 220 W. [Runtime internals and measurements](docs/runtime-and-results.md) · [Benchmark harness and data](benchmarks/)
+On one RTX 3090, Max processed a 225K cold prompt at **1,778 tokens/s** and decoded structured output at **128 tokens/s**. The FP16-KV llama.cpp baseline measured **656** and **32 tokens/s** on the same fixture. Max passed exact recall, structured tool use and a warm continuation with up to **390,964 input tokens**. [Runtime internals and measurements](docs/runtime-and-results.md) · [Benchmark harness and data](benchmarks/)
 
 ## Set up one GPU
 
-Use a Linux Docker host with an RTX 3090, the NVIDIA container runtime and Docker Compose v2. The measured host ran Unraid with NVIDIA driver 595.71.05. Plan for the model file, which is about 17.2 GB, and the separate container image.
+Use a Linux Docker host such as Unraid with an RTX 3090, the NVIDIA container runtime and Docker Compose v2. Plan for the model file, which is about 17.2 GB, and the separate container image.
 
 Download the pinned stock model and verify its SHA-256. The artifact includes the DFlash2 weights. Both recipes run text only.
 
@@ -51,7 +51,7 @@ The model ID is `inkling2-mini`. Check `max_model_len` in `/v1/models` and `capa
 | Host cache | 256 MiB | 256 MiB |
 | Default reasoning effort | Low (0.2) | Low (0.2) |
 
-The Compose file pins the [NInfer CUDA 12.9 image](https://github.com/iamwavecut/ninfer-all/pkgs/container/ninfer-all) to digest `sha256:8edc033b20cfdb8fe7640b5033059596b24c3a5b7a191d2b220139722f205256`. The image corresponds to [NInfer commit `5d2358f`](https://github.com/iamwavecut/ninfer-all/tree/5d2358f43798034e8bafa3babbc73c6380ad2cfe). It loads the model from the read-only mount. The example leaves GPU power management on the host. The benchmark caps were **320 W on ASUS** and **220 W on Zotac**. [Pinned model and upstream notices](https://huggingface.co/WaveCut/Inkling-2-Mini-UD-IQ4_XS-NInfer-v3/tree/80df41f75a86789efac6606af5cdc2efa0c30397)
+The Compose file pins the CUDA 12.9 image to digest `sha256:8edc033b20cfdb8fe7640b5033059596b24c3a5b7a191d2b220139722f205256`, built from NInfer commit `5d2358f`. It loads the model from the read-only mount. GPU power management stays with the host. [NInfer image](https://github.com/iamwavecut/ninfer-all/pkgs/container/ninfer-all) · [Pinned NInfer source](https://github.com/iamwavecut/ninfer-all/tree/5d2358f43798034e8bafa3babbc73c6380ad2cfe) · [Pinned model and upstream notices](https://huggingface.co/WaveCut/Inkling-2-Mini-UD-IQ4_XS-NInfer-v3/tree/80df41f75a86789efac6606af5cdc2efa0c30397)
 
 ## Use two independent GPUs
 
