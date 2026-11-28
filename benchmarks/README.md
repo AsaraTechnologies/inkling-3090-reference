@@ -29,6 +29,8 @@ The runner exits nonzero for a failed case. JSONL contains diagnostics and measu
 - `engine_prefill_tps` and `engine_decode_tps` are reported by the backend. On a warm continuation, engine prefill measures the uncached work.
 - `stream_decode_tps` divides completion tokens minus one by elapsed time between the first and last token-bearing stream events. It includes reasoning when the server counts it in completion usage.
 - `ttft_s` is client wall time to the first content, reasoning or tool delta. The structured and prose performance rows recorded zero cache reuse.
-- Draft counts are the engine's proposals and accepted proposals. Blank cells indicate unavailable counters.
+- `draft_proposals` and `draft_accepted` come from the request's engine timings. `draft_acceptance_pct` is 100 × accepted ÷ proposed when proposals are positive. The JSONL runner writes these fields when the backend reports them. An undefined rate is null in JSONL and blank in CSV.
+
+[Speculative decode results](speculation.md) compares acceptance with throughput for the width sweep, long prompts and Hermes tasks. [speculation.csv](speculation.csv) includes all 163 requests in the single-card sweep, with the counter source marked per row.
 
 Use repeats to estimate run-to-run variation on your own machine. The fixtures measure speed and the listed format and retrieval checks. Broader model and tool quality need representative tasks.
