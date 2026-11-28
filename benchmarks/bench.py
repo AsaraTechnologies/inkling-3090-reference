@@ -211,7 +211,7 @@ def fixture(key, row_count, case, workload):
     rng = random.Random(int(key, 16))
     markers = [f"{color.upper()}-{rng.randrange(100000, 1000000)}"
                for color in ("amber", "cobalt", "jade")]
-    build = f"ASUS-{rng.randrange(10000, 100000)}"
+    build = f"BUILD-{rng.randrange(10000, 100000)}"
     status = f"release-ready-{rng.randrange(100000, 1000000)}"
     insertion = {}
     if case == "recall":

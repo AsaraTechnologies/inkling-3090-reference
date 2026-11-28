@@ -8,7 +8,7 @@ python benchmarks/bench.py --base http://127.0.0.1:18022 --backend ninfer --arm 
 python benchmarks/bench.py --base http://127.0.0.1:18022 --backend ninfer --arm max --context 393216 --depths none --capacity-gate --min-warm-cache-ratio 0.9 --out max-capacity.jsonl
 ```
 
-To reproduce the Fast rows, use `--arm fast --context 262144` and the Fast server profile. The ASUS no-draft control used Fast with `--spec none` and no draft-specific arguments. For the draft/prose comparison, use the same `--workload prose --depths 32768,98304,225280 --repeats 1` on both configurations. For the legacy control, use the matching llama.cpp endpoint with `--backend llama --context 237568`.
+To reproduce the Fast rows, use `--arm fast --context 262144` and the Fast server profile. The no-draft control used Fast with `--spec none` and no draft-specific arguments. For the draft/prose comparison, use the same `--workload prose --depths 32768,98304,225280 --repeats 1` on both configurations. For the legacy control, use the matching llama.cpp endpoint with `--backend llama --context 237568`.
 
 ## Request fixtures
 
@@ -24,7 +24,7 @@ The runner exits nonzero for a failed case. JSONL contains diagnostics and measu
 
 ## Measured sample
 
-[results.csv](results.csv) contains one selected measured run per configuration, workload and depth. Within each performance comparison, the prompt fixtures and actual input token counts match. The capacity rows record actual completed requests near the configured limits. Power values are GPU power limits and the two cards' results include differences in card and power cap. The 225K Max and live card rows came from separate runs. The legacy model is an earlier OpenUncensored GGUF deployment, so differences from it include checkpoint and runtime.
+[results.csv](results.csv) contains one selected measured run per configuration, workload and depth. Within each performance comparison, the prompt fixtures and actual input token counts match. The capacity rows record actual completed requests near the configured limits. The tool and resume rows used an earlier synthetic build label. Card A and Card B are separate RTX 3090s with different power limits. The 225K Max and card comparison rows came from separate runs. The legacy model is an OpenUncensored GGUF, so differences from it include checkpoint and runtime.
 
 - `engine_prefill_tps` and `engine_decode_tps` are reported by the backend. On a warm continuation, engine prefill measures the uncached work.
 - `stream_decode_tps` divides completion tokens minus one by elapsed time between the first and last token-bearing stream events. It includes reasoning when the server counts it in completion usage.
