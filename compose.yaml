@@ -1,0 +1,29 @@
+services:
+  inkling:
+    image: ghcr.io/iamwavecut/ninfer-all@sha256:8edc033b20cfdb8fe7640b5033059596b24c3a5b7a191d2b220139722f205256
+    entrypoint: ["/bin/bash", "/recipe/launch.sh"]
+    environment:
+      INKLING_PROFILE: ${INKLING_PROFILE:-max}
+    ports:
+      - "${INKLING_BIND:-127.0.0.1}:${INKLING_PORT:-18022}:8080"
+    volumes:
+      - type: bind
+        source: ${INKLING_MODEL_FILE:?Set INKLING_MODEL_FILE to the stock NInfer artifact}
+        target: /models/inkling.ninfer
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./launch.sh:/recipe/launch.sh:ro
+    restart: unless-stopped
+    stop_grace_period: 25s
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${INKLING_GPU_UUID:?Set INKLING_GPU_UUID from nvidia-smi}"]
+              capabilities: [gpu]
