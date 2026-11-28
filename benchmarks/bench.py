@@ -188,6 +188,12 @@ def read_stream(response, started):
     stream_tps = None
     if first is not None and last > first and completion_tokens > 1:
         stream_tps = (completion_tokens - 1) / (last - first)
+    draft_proposals = timings.get("draft_n")
+    draft_accepted = timings.get("draft_n_accepted")
+    draft_acceptance_pct = None
+    if (type(draft_proposals) is int and type(draft_accepted) is int
+            and 0 <= draft_accepted <= draft_proposals and draft_proposals > 0):
+        draft_acceptance_pct = round(100 * draft_accepted / draft_proposals, 2)
     return {
         "usage": usage,
         "timings": timings,
@@ -198,6 +204,9 @@ def read_stream(response, started):
         "elapsed_s": time.perf_counter() - started,
         "engine_decode_tps": timings.get("predicted_per_second"),
         "stream_decode_tps": stream_tps,
+        "draft_proposals": draft_proposals,
+        "draft_accepted": draft_accepted,
+        "draft_acceptance_pct": draft_acceptance_pct,
         "output": "".join(output),
         "tool_calls": [calls[key] for key in sorted(calls)],
     }

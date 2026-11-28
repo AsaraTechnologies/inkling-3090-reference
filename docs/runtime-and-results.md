@@ -49,6 +49,8 @@ On one RTX 3090, a cold structured test held the NInfer image, stock target, MXF
 
 The cross-engine rows measure whole configurations. They vary in checkpoint or GGUF packing, KV dtype, graph and kernels, draft policy and microbatch. The NInfer prefill result with drafting disabled supports ruling out speculative decode as the explanation for its prefill lead on these inputs. The suite did not capture a per-kernel trace or isolate individual contributions from attention, expert matmuls, cache format and batching.
 
+Acceptance varied with the workload. At about 225K, Fast accepted **85.01%** of draft tokens on structured output and **29.85%** on prose. Over three Hermes tasks, Fast accepted **56.87%** across 28 requests. [Draft acceptance by engine, width and workload](../benchmarks/speculation.md)
+
 ## Max throughput and capacity
 
 Two 24 GiB RTX 3090s ran the same Max image, model and flags at different power limits. Each row is one cold structured sample per card with the same fixture, seed and output length. Prefill is the engine rate. Decode is the client stream rate after the first output token. TTFT is client time to first token. The measured gap combines differences in cards and power limits.
