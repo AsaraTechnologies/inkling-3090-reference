@@ -33,4 +33,6 @@ The runner exits nonzero for a failed case. JSONL contains diagnostics and measu
 
 [Speculative decode results](speculation.md) compares acceptance with throughput for the width sweep, long prompts and Hermes tasks. [speculation.csv](speculation.csv) includes all 163 requests in the single-card sweep, with the counter source marked per row.
 
+[Max on Hermes](max-hermes.md) compares fixed K7, adaptive DFlash2 and drafting off on two passes of the same task suite. [max-hermes.csv](max-hermes.csv) contains all 18 task runs.
+
 Use repeats to estimate run-to-run variation on your own machine. The fixtures measure speed and the listed format and retrieval checks. Broader model and tool quality need representative tasks.

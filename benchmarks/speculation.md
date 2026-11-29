@@ -43,7 +43,7 @@ All rows used the same fixture with 225,273 actual input tokens. Backend, weight
 
 On the separate 225,276-token prose fixture, NInfer Fast accepted **549 / 1,839 (29.85%)** and streamed **60.84 tok/s**. Drafting off on the same prose fixture reached **74.71 tok/s**. [Profile and workload measurements](results.csv)
 
-## Hermes tasks
+## Hermes tasks on Fast
 
 These rates sum engine counters from requests matched to each task. The two arms use DFlash2 fixed 7 with different target quants. Requests and generated output can differ between model runs.
 
@@ -53,6 +53,8 @@ These rates sum engine counters from requests matched to each task. The two arms
 | Coding | 891 / 1,381 | 64.52% | 560 / 913 | 61.34% |
 | Long-context tool task | 128 / 272 | 47.06% | 127 / 266 | 47.74% |
 | All tasks | 1,756 / 3,088 | 56.87% | 1,837 / 4,363 | 42.10% |
+
+The follow-up used Max at 393,216 configured tokens. Adaptive DFlash2 up to K7 accepted **62.19%** of proposals and averaged **111.096 s** per suite. Fixed K7 accepted **41.85%** and averaged **122.204 s**. Drafting off averaged **125.873 s**. [Max task-level timings and correctness review](max-hermes.md)
 
 ## HyperInkling server counters
 

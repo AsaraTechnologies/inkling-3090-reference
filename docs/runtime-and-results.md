@@ -49,7 +49,7 @@ On one RTX 3090, a cold structured test held the NInfer image, stock target, MXF
 
 The cross-engine rows measure whole configurations. They vary in checkpoint or GGUF packing, KV dtype, graph and kernels, draft policy and microbatch. The NInfer prefill result with drafting disabled supports ruling out speculative decode as the explanation for its prefill lead on these inputs. The suite did not capture a per-kernel trace or isolate individual contributions from attention, expert matmuls, cache format and batching.
 
-Acceptance varied with the workload. At about 225K, Fast accepted **85.01%** of draft tokens on structured output and **29.85%** on prose. Over three Hermes tasks, Fast accepted **56.87%** across 28 requests. [Draft acceptance by engine, width and workload](../benchmarks/speculation.md)
+Acceptance varied with the workload. At about 225K, Fast accepted **85.01%** of draft tokens on structured output and **29.85%** on prose. Over three Hermes tasks, Fast accepted **56.87%** across 28 requests. A later Max test compared the draft policies directly on that suite. Adaptive up to K7 finished in **111.096 s** on average, versus **122.204 s** fixed and **125.873 s** with drafting off. [Draft acceptance by engine, width and workload](../benchmarks/speculation.md) · [Max Hermes comparison](../benchmarks/max-hermes.md)
 
 ## Max throughput and capacity
 
