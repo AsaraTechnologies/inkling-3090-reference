@@ -79,3 +79,5 @@ Use the same Compose file list for later updates and shutdown. The overlay uses 
 ## Reproduce the numbers
 
 The [benchmark harness](benchmarks/) uses fixed synthetic prompts and runs from a separate client process. It records actual input tokens, cold time to first token, prefill and streamed decode, and includes a near-limit recall and tool continuation check. The [runtime comparison](docs/runtime-and-results.md) explains the split between the runtime, KV and draft gains and the differences from published recipes.
+
+Adaptive DFlash2 finished a three-task Hermes suite faster than the fixed K7 and drafting-off arms on both passes at the Max allocation. [Hermes task timings and draft acceptance](benchmarks/max-hermes.md)
