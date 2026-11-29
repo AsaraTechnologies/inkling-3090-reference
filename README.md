@@ -1,14 +1,21 @@
 # Inkling 2 Mini on one RTX 3090
 
-Run stock Inkling 2 Mini with NInfer, one CUDA device and one active sequence. **Fast** serves up to **262,144 tokens** with MXFP8 KV. **Max** serves up to **393,216 tokens** with RK4V4 KV. Both use the same stock IQ4_XS artifact and fixed DFlash2 K7.
+The upstream NInfer example serves Inkling 2 Mini at **65,536 tokens** with DSpark. We use upstream NInfer and the same stock IQ4_XS model, with launch settings that fit a **393,216-token** window on one 24 GiB RTX 3090. [Upstream launch example](https://github.com/iamwavecut/ninfer-all/blob/5d2358f43798034e8bafa3babbc73c6380ad2cfe/docs/inkling2.md#running)
 
-On one RTX 3090, Max processed a 225K cold prompt at **1,778 tokens/s** and decoded structured output at **128 tokens/s**. The FP16-KV llama.cpp baseline measured **656** and **32 tokens/s** on the same fixture. Max passed exact recall, structured tool use and a warm continuation with up to **390,964 input tokens**. [Runtime internals and measurements](docs/runtime-and-results.md) · [Benchmark harness and data](benchmarks/)
+- **Max** uses RK4V4 KV to reach **393,216 tokens**.
+- **Fast** keeps MXFP8 KV and raises the window to **262,144 tokens**.
+- **DFlash2** replaces DSpark. We run adaptive drafting up to seven tokens per round on Max and fixed K7 on Fast.
+- Both serve one text request at a time. Host cache is capped at **256 MiB** and reasoning effort defaults to **low (0.2)**.
+
+Adaptive Max averaged **111.1 seconds** on a three-task Hermes suite, compared with **122.2 seconds** for fixed K7 and **125.9 seconds** with drafting off. That’s **9.1% less time** than fixed K7, with draft acceptance up from **41.85% to 62.19%**. [All 18 Hermes task runs](benchmarks/max-hermes.md)
+
+In a separate fixed-K7 run, Max handled a 225K cold prompt at **1,778 tok/s** and streamed structured output at **128 tok/s**. The FP16-KV llama.cpp baseline reached **656** and **32 tok/s** on the same fixture. Max also passed recall, a tool call and warm continuation at up to **390,964 input tokens**. [Runtime and benchmark details](docs/runtime-and-results.md)
 
 ## Set up one GPU
 
-Use a Linux Docker host such as Unraid with an RTX 3090, the NVIDIA container runtime and Docker Compose v2. Plan for the model file, which is about 17.2 GB, and the separate container image.
+You’ll need a Linux Docker host such as Unraid, the NVIDIA container runtime and the Docker Compose plugin. Leave room for the 17.2 GB model file and the container image.
 
-Download the pinned stock model and verify its SHA-256. The artifact includes the DFlash2 weights. Both recipes run text only.
+Clone the repo, download the model and check its SHA-256. The model file includes the DFlash2 weights.
 
 ```sh
 git clone https://github.com/AsaraTechnologies/inkling-3090-reference.git
@@ -22,7 +29,7 @@ printf '%s  %s\n' \
 cd ..
 ```
 
-Use the GPU UUID reported by `nvidia-smi`. Copy `.env.example` to `.env` and replace the model path with the absolute path to the file you downloaded. Set `INKLING_PROFILE` to `max` or `fast`.
+Copy `.env.example` to `.env`, then fill in your GPU UUID and the model’s absolute path. Set `INKLING_PROFILE` to `max` or `fast`. The launcher uses fixed K7 as checked in. To match our adaptive Max setting, choose `max` and append `--adaptive-mtp` to the last line of `launch.sh` before starting Compose.
 
 ```sh
 nvidia-smi --query-gpu=name,uuid,power.limit --format=csv
@@ -36,15 +43,15 @@ curl -fsS http://127.0.0.1:18022/v1/models
 curl -fsS http://127.0.0.1:18022/v1/load
 ```
 
-The model ID is `inkling2-mini`. Check `max_model_len` in `/v1/models` and `capacity.max_concurrency` in `/v1/load`. Expect **262144** for Fast or **393216** for Max, and a concurrency of **1**. To change profiles, update `.env` and run `docker compose up -d` again. The endpoint binds to localhost by default. Use a trusted network or an authenticated proxy if serving remote clients.
+Look for `inkling2-mini` in `/v1/models`. The `max_model_len` field should match the selected profile, and `/v1/load` should report `capacity.max_concurrency` of **1**. To switch profiles or reload launcher edits, update your settings and run `docker compose up -d --force-recreate inkling`. The endpoint binds to localhost by default. Use a trusted network or an authenticated proxy for remote clients.
 
-## What the profiles set
+## Profile settings
 
 | Setting | Fast | Max |
 |---|---|---|
 | Context allocation | 262,144 | 393,216 |
 | KV cache | MXFP8 | RK4V4 |
-| Drafting | Fixed DFlash2 K7 | Fixed DFlash2 K7 |
+| Drafting in this checkout | Fixed DFlash2 K7 | Fixed DFlash2 K7 |
 | Draft minimum probability | 0.5 | 0.5 |
 | Experts | Device resident | Device resident |
 | Loop KV | Per pass | Per pass |
@@ -66,7 +73,7 @@ Each endpoint has its own context window and one active sequence. Point Hermes o
 
 ## Optional metrics adapter
 
-Apply the overlay when a controller expects the older `ninfer_requests_running` and `ninfer_requests_waiting` metric names. It moves the host port to an Nginx sidecar and forwards inference requests with buffering disabled. On `/metrics`, it maps the engine's admitted and deferred counters to the controller's expected names. Admitted includes queued requests, which lets the controller distinguish a fully drained endpoint.
+Use this overlay if your controller reads `ninfer_requests_running` and `ninfer_requests_waiting`. Nginx takes over the host port, forwards traffic without buffering and renames the admitted and deferred counters on `/metrics`. The admitted count includes queued requests, so the controller can tell when the endpoint has drained.
 
 ```sh
 docker compose -f compose.yaml -f compose.metrics.yaml config --quiet
@@ -76,8 +83,6 @@ curl -fsS http://127.0.0.1:18022/metrics | grep '^ninfer_requests_'
 
 Use the same Compose file list for later updates and shutdown. The overlay uses Compose's `!reset` tag to clear the engine's published port. [Compose merge reference](https://docs.docker.com/reference/compose-file/merge/#reset-value)
 
-## Reproduce the numbers
+## Benchmarks
 
-The [benchmark harness](benchmarks/) uses fixed synthetic prompts and runs from a separate client process. It records actual input tokens, cold time to first token, prefill and streamed decode, and includes a near-limit recall and tool continuation check. The [runtime comparison](docs/runtime-and-results.md) explains the split between the runtime, KV and draft gains and the differences from published recipes.
-
-Adaptive DFlash2 finished a three-task Hermes suite faster than the fixed K7 and drafting-off arms on both passes at the Max allocation. [Hermes task timings and draft acceptance](benchmarks/max-hermes.md)
+The Python client measures cold prefill, time to first token and streamed decode on repeatable prompts. It also checks recall, tool use and warm continuation near the context limit. [Run the benchmarks](benchmarks/) · [Draft-width sweep](benchmarks/speculation.md) · [Hermes task timings and acceptance](benchmarks/max-hermes.md)
